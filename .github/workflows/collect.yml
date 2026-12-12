@@ -1,0 +1,36 @@
+name: collect
+on:
+  schedule:
+    - cron: "17 */5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: collect
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: loop
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          END=$(( $(date +%s) + 5*3600 + 30*60 ))
+          while true; do
+            NOW=$(date +%s)
+            NEXT=$(( (NOW/1800 + 1) * 1800 ))
+            if [ $NEXT -gt $END ]; then break; fi
+            sleep $(( NEXT - NOW ))
+            python collect.py || true
+            git add data/youbike_log.csv
+            git commit -m "update data" || true
+            git pull --rebase || true
+            git push || true
+          done
