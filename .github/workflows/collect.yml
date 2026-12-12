@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -28,9 +30,10 @@ jobs:
             NEXT=$(( (NOW/1800 + 1) * 1800 ))
             if [ $NEXT -gt $END ]; then break; fi
             sleep $(( NEXT - NOW ))
+            git fetch origin main
+            git checkout -q -B main origin/main
             python collect.py || true
             git add data/youbike_log.csv
             git commit -m "update data" || true
-            git pull --rebase || true
-            git push || true
+            git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; } || echo "PUSH FAILED"
           done
